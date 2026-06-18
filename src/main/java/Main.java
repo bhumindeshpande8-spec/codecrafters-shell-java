@@ -16,9 +16,9 @@ public class Main {
             // Display the prompt
             System.out.print("$ ");
             // Read the command
-            String cmd = scanner.nextLine();
+            String input = scanner.nextLine();
             // Print the error message
-            System.out.println(cmd + ": command not found");
+            System.out.println(input + ": command not found");
         }
 
         //S3: Exit the shell when "exit" is entered
