@@ -17,16 +17,14 @@ public class Main {
             System.out.print("$ ");
             // Read the command
             String cmd = scanner.nextLine();
+
+            // S4: Exit the shell when "exit" is entered
+            if (cmd.equals("exit")) {
+                break;
+            }
+
             // Print the error message
             System.out.println(cmd + ": command not found");
-        }
-
-        String cmd = scanner.nextLine();
-
-        //S3: Exit the shell when "exit" is entered
-        if (cmd.equals("exit")) {
-        // Exit the shell
-        break;
         }
 
     }
