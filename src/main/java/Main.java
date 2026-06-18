@@ -24,10 +24,10 @@ public class Main {
             }
 
             //S5: Implement the "echo" command to print the text following "echo "
-            else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+            else if (cmd.startsWith("echo ")) {
+                System.out.println(cmd.substring(5));
             } else {
-                System.out.println(input + ": command not found");
+                System.out.println(cmd + ": command not found");
             }
 
 
