@@ -10,7 +10,6 @@ public class Main {
 
         System.out.println(command + ": command not found");
 
-        Scanner scanner = new Scanner(System.in);
         while (true) {
             // Display the prompt
             System.out.print("$ ");
