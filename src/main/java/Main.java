@@ -16,13 +16,13 @@ public class Main {
             // Display the prompt
             System.out.print("$ ");
             // Read the command
-            String input = scanner.nextLine();
+            String cmd = scanner.nextLine();
             // Print the error message
-            System.out.println(input + ": command not found");
+            System.out.println(cmd + ": command not found");
         }
 
         //S3: Exit the shell when "exit" is entered
-        if (input.equals("exit")) {
+        if (cmd.equals("exit")) {
         // Exit the shell
         break;
         }
