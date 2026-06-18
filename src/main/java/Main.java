@@ -45,7 +45,7 @@ public class Main {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
                     String[] argsForProcess = Arrays.copyOfRange(argv, 1, argv.length);
-                    runExternalCommand(pathResult, argsForProcess);
+                    runExternalCommand(pathResult, commandName, argsForProcess);
                 } else {
                     System.out.println(commandName + ": command not found");
                 }
@@ -53,15 +53,28 @@ public class Main {
         }
     }
 
-    private static void runExternalCommand(String executablePath, String[] args) throws Exception {
-        String[] command = new String[args.length + 1];
-        command[0] = executablePath;
-        System.arraycopy(args, 0, command, 1, args.length);
+    private static void runExternalCommand(String executablePath, String commandName, String[] args) throws Exception {
+        String quotedName = shellSingleQuote(commandName);
+        String quotedPath = shellSingleQuote(executablePath);
+
+        String shellCmd = "exec -a " + quotedName + " " + quotedPath + " \"$@\"";
+
+        String[] command = new String[4 + args.length];
+        command[0] = "/bin/bash";
+        command[1] = "-c";
+        command[2] = shellCmd;
+        command[3] = "sh"; // $0 for the shell command
+        System.arraycopy(args, 0, command, 4, args.length);
 
         ProcessBuilder processBuilder = new ProcessBuilder(command);
         processBuilder.inheritIO();
         Process process = processBuilder.start();
         process.waitFor();
+    }
+
+    private static String shellSingleQuote(String s) {
+        if (s == null) return "''";
+        return "'" + s.replace("'", "'\"'\"'") + "'";
     }
 
     private static boolean isBuiltin(String command) {
