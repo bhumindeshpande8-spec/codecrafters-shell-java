@@ -23,6 +23,11 @@ public class Main {
                 break;
             }
 
+            //S5: Implement the "echo" command to print the text following "echo "
+            if (cmd.startsWith("echo ")) {
+                System.out.println(cmd.substring(5));
+            }
+
             // Print the error message
             System.out.println(cmd + ": command not found");
         }
