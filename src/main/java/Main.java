@@ -9,5 +9,15 @@ public class Main {
         String command = scanner.nextLine();
 
         System.out.println(command + ": command not found");
+
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            // Display the prompt
+            System.out.print("$ ");
+            // Read the command
+            String cmd = scanner.nextLine();
+            // Print the error message
+            System.out.println(cmd + ": command not found");
+        }
     }
 }
