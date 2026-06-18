@@ -1,4 +1,5 @@
 import java.io.File;
+import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main {
@@ -11,6 +12,9 @@ public class Main {
                 break;
             }
             String cmd = scanner.nextLine().trim();
+            if (cmd.isEmpty()) {
+                continue;
+            }
 
             if (cmd.equals("exit")) {
                 break;
@@ -36,9 +40,28 @@ public class Main {
                     }
                 }
             } else {
-                System.out.println(cmd + ": command not found");
+                String[] argv = cmd.split("\\s+");
+                String commandName = argv[0];
+                String pathResult = findExecutableInPath(commandName);
+                if (pathResult != null) {
+                    String[] argsForProcess = Arrays.copyOfRange(argv, 1, argv.length);
+                    runExternalCommand(pathResult, argsForProcess);
+                } else {
+                    System.out.println(commandName + ": command not found");
+                }
             }
         }
+    }
+
+    private static void runExternalCommand(String executablePath, String[] args) throws Exception {
+        String[] command = new String[args.length + 1];
+        command[0] = executablePath;
+        System.arraycopy(args, 0, command, 1, args.length);
+
+        ProcessBuilder processBuilder = new ProcessBuilder(command);
+        processBuilder.inheritIO();
+        Process process = processBuilder.start();
+        process.waitFor();
     }
 
     private static boolean isBuiltin(String command) {
