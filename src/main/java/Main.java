@@ -21,6 +21,8 @@ public class Main {
             System.out.println(cmd + ": command not found");
         }
 
+        String cmd = scanner.nextLine();
+
         //S3: Exit the shell when "exit" is entered
         if (cmd.equals("exit")) {
         // Exit the shell
