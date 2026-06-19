@@ -14,6 +14,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
+            reapCompletedJobsBeforePrompt();
             System.out.print("$ ");
             if (!scanner.hasNextLine()) {
                 break;
@@ -145,30 +146,7 @@ public class Main {
                     }
                 }
             } else if (commandName.equals("jobs")) {
-                List<Job> aliveJobs = new ArrayList<>();
-                List<Job> allJobs = new ArrayList<>(jobs);
-                for (Job job : allJobs) {
-                    if (job.process.isAlive()) {
-                        aliveJobs.add(job);
-                    }
-                }
-                for (int index = 0; index < allJobs.size(); index++) {
-                    Job job = allJobs.get(index);
-                    String marker;
-                    if (index == allJobs.size() - 1) {
-                        marker = "+";
-                    } else if (index == allJobs.size() - 2) {
-                        marker = "-";
-                    } else {
-                        marker = " ";
-                    }
-                    String status = job.process.isAlive() ? job.status : "Done";
-                    String statusField = String.format("%-24s", status);
-                    String commandDisplay = job.command + (job.process.isAlive() ? " &" : "");
-                    System.out.println("[" + job.jobId + "]" + marker + "  " + statusField + commandDisplay);
-                }
-                jobs.clear();
-                jobs.addAll(aliveJobs);
+                printJobsBuiltin();
             } else {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
@@ -228,6 +206,60 @@ public class Main {
     private static String shellSingleQuote(String s) {
         if (s == null) return "''";
         return "'" + s.replace("'", "'\"'\"'") + "'";
+    }
+
+    private static void reapCompletedJobsBeforePrompt() {
+        List<JobDisplay> displays = buildJobDisplays();
+        boolean printedAnything = false;
+        for (JobDisplay display : displays) {
+            if (display.done) {
+                System.out.println(display.line);
+                printedAnything = true;
+            }
+        }
+        if (printedAnything) {
+            jobs.removeIf(job -> !job.process.isAlive());
+        }
+    }
+
+    private static void printJobsBuiltin() {
+        List<JobDisplay> displays = buildJobDisplays();
+        for (JobDisplay display : displays) {
+            System.out.println(display.line);
+        }
+        jobs.removeIf(job -> !job.process.isAlive());
+    }
+
+    private static List<JobDisplay> buildJobDisplays() {
+        List<JobDisplay> displays = new ArrayList<>();
+        for (int index = 0; index < jobs.size(); index++) {
+            Job job = jobs.get(index);
+            String marker;
+            if (index == jobs.size() - 1) {
+                marker = "+";
+            } else if (index == jobs.size() - 2) {
+                marker = "-";
+            } else {
+                marker = " ";
+            }
+            boolean done = !job.process.isAlive();
+            String status = done ? "Done" : job.status;
+            String statusField = String.format("%-24s", status);
+            String commandDisplay = job.command + (done ? "" : " &");
+            String line = "[" + job.jobId + "]" + marker + "  " + statusField + commandDisplay;
+            displays.add(new JobDisplay(line, done));
+        }
+        return displays;
+    }
+
+    private static class JobDisplay {
+        final String line;
+        final boolean done;
+
+        JobDisplay(String line, boolean done) {
+            this.line = line;
+            this.done = done;
+        }
     }
 
     private static boolean isBuiltin(String command) {
