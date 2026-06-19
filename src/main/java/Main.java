@@ -110,6 +110,7 @@ public class Main {
         List<String> argv = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
@@ -119,9 +120,17 @@ public class Main {
                 } else {
                     current.append(c);
                 }
+            } else if (inDoubleQuote) {
+                if (c == '"') {
+                    inDoubleQuote = false;
+                } else {
+                    current.append(c);
+                }
             } else {
                 if (c == '\'') {
                     inSingleQuote = true;
+                } else if (c == '"') {
+                    inDoubleQuote = true;
                 } else if (Character.isWhitespace(c)) {
                     if (current.length() > 0) {
                         argv.add(current.toString());
