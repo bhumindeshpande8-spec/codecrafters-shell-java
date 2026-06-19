@@ -22,6 +22,18 @@ public class Main {
 
             if (cmd.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
+            } else if (cmd.startsWith("cd ")) {
+                String target = cmd.substring(3);
+                if (target.startsWith("/")) {
+                    File dir = new File(target);
+                    if (dir.isDirectory()) {
+                        System.setProperty("user.dir", dir.getAbsolutePath());
+                    } else {
+                        System.out.println("cd: " + target + ": No such file or directory");
+                    }
+                } else {
+                    System.out.println("cd: " + target + ": No such file or directory");
+                }
             } else if (cmd.equals("echo")) {
                 System.out.println();
             } else if (cmd.startsWith("echo ")) {
@@ -80,7 +92,7 @@ public class Main {
     }
 
     private static boolean isBuiltin(String command) {
-        return "echo".equals(command) || "exit".equals(command) || "type".equals(command) || "pwd".equals(command);
+        return "echo".equals(command) || "exit".equals(command) || "type".equals(command) || "pwd".equals(command) || "cd".equals(command);
     }
 
     private static String findExecutableInPath(String command) {
