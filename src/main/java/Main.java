@@ -37,13 +37,22 @@ public class Main {
             }
 
             if (argv.contains("|")) {
-                int pipeIndex = argv.indexOf("|");
-                if (pipeIndex <= 0 || pipeIndex >= argv.size() - 1) {
-                    continue;
+                // split into multiple pipeline segments
+                List<List<String>> segments = new ArrayList<>();
+                List<String> current = new ArrayList<>();
+                for (String t : argv) {
+                    if ("|".equals(t)) {
+                        if (!current.isEmpty()) {
+                            segments.add(new ArrayList<>(current));
+                            current.clear();
+                        }
+                    } else {
+                        current.add(t);
+                    }
                 }
-                List<String> leftTokens = argv.subList(0, pipeIndex);
-                List<String> rightTokens = argv.subList(pipeIndex + 1, argv.size());
-                runPipeline(leftTokens, rightTokens);
+                if (!current.isEmpty()) segments.add(new ArrayList<>(current));
+                if (segments.size() < 2) continue;
+                runMultiPipeline(segments);
                 continue;
             }
 
@@ -423,6 +432,102 @@ public class Main {
         if (leftProcess != null && leftProcess.isAlive()) {
             leftProcess.destroy();
             leftProcess.waitFor();
+        }
+    }
+
+    private static void runMultiPipeline(List<List<String>> segments) throws Exception {
+        int n = segments.size();
+        boolean[] isBuiltin = new boolean[n];
+        String[] path = new String[n];
+        for (int i = 0; i < n; i++) {
+            String cmd = segments.get(i).get(0);
+            isBuiltin[i] = isBuiltin(cmd);
+            if (!isBuiltin[i]) {
+                path[i] = findExecutableInPath(cmd);
+                if (path[i] == null) {
+                    System.out.println(cmd + ": command not found");
+                    return;
+                }
+            }
+        }
+
+        // create piped streams between stages
+        InputStream[] ins = new InputStream[n];
+        OutputStream[] outs = new OutputStream[n];
+        ins[0] = System.in;
+        outs[n-1] = System.out;
+        List<Thread> threads = new ArrayList<>();
+        Process[] procs = new Process[n];
+
+        for (int i = 0; i < n - 1; i++) {
+            PipedOutputStream pOut = new PipedOutputStream();
+            PipedInputStream pIn = new PipedInputStream(pOut, 65536);
+            outs[i] = pOut;
+            ins[i + 1] = pIn;
+        }
+
+        // start external processes
+        for (int i = 0; i < n; i++) {
+            if (!isBuiltin[i]) {
+                List<String> cmd = new ArrayList<>();
+                cmd.add(path[i]);
+                cmd.addAll(segments.get(i).subList(1, segments.get(i).size()));
+                ProcessBuilder pb = new ProcessBuilder(cmd);
+                pb.directory(new File(System.getProperty("user.dir")));
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                procs[i] = pb.start();
+            }
+        }
+
+        // run stages
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            InputStream in = ins[idx];
+            OutputStream out = outs[idx];
+            if (isBuiltin[idx]) {
+                Thread t = new Thread(() -> {
+                    try {
+                        runBuiltin(segments.get(idx), in, out, System.err);
+                        if (out != null) out.close();
+                    } catch (Exception ignored) {
+                    }
+                });
+                t.start();
+                threads.add(t);
+            } else {
+                Process p = procs[idx];
+                // feed stdin -> process
+                if (in != null) {
+                    Thread tIn = new Thread(() -> copyStream(in, p.getOutputStream(), true));
+                    tIn.start();
+                    threads.add(tIn);
+                }
+                // feed process stdout -> out
+                if (out != null) {
+                    Thread tOut = new Thread(() -> copyStream(p.getInputStream(), out, true));
+                    tOut.start();
+                    threads.add(tOut);
+                }
+            }
+        }
+
+        // wait for last stage to finish
+        if (!isBuiltin[n - 1]) {
+            procs[n - 1].waitFor();
+        } else {
+            // join last builtin thread
+            // find last thread started for builtin
+            for (Thread t : threads) {
+                t.join();
+            }
+        }
+
+        // cleanup: destroy any remaining external processes
+        for (int i = 0; i < n - 1; i++) {
+            if (procs[i] != null && procs[i].isAlive()) {
+                procs[i].destroy();
+                procs[i].waitFor();
+            }
         }
     }
 
