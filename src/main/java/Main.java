@@ -488,7 +488,7 @@ public class Main {
                 Thread t = new Thread(() -> {
                     try {
                         runBuiltin(segments.get(idx), in, out, System.err);
-                        if (out != null) out.close();
+                        if (out != null && out != System.out && out != System.err) try { out.close(); } catch (IOException ignored) {}
                     } catch (Exception ignored) {
                     }
                 });
@@ -504,7 +504,8 @@ public class Main {
                 }
                 // feed process stdout -> out
                 if (out != null) {
-                    Thread tOut = new Thread(() -> copyStream(p.getInputStream(), out, true));
+                    boolean closeOut = !(out == System.out || out == System.err);
+                    Thread tOut = new Thread(() -> copyStream(p.getInputStream(), out, closeOut));
                     tOut.start();
                     threads.add(tOut);
                 }
@@ -527,6 +528,12 @@ public class Main {
             if (procs[i] != null && procs[i].isAlive()) {
                 procs[i].destroy();
                 procs[i].waitFor();
+            }
+        }
+        // ensure all copy/join threads finished
+        for (Thread t : threads) {
+            if (t.isAlive()) {
+                try { t.join(); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             }
         }
     }
