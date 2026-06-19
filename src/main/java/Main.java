@@ -1,4 +1,6 @@
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -19,13 +21,43 @@ public class Main {
                 continue;
             }
 
-            String commandName = argv.get(0);
+            String redirectTarget = null;
+            List<String> cleanArgv = new ArrayList<>();
+            for (int i = 0; i < argv.size(); i++) {
+                String token = argv.get(i);
+                if ((token.equals(">") || token.equals("1>")) && i + 1 < argv.size() && redirectTarget == null) {
+                    redirectTarget = argv.get(i + 1);
+                    i++;
+                } else {
+                    cleanArgv.add(token);
+                }
+            }
+
+            if (cleanArgv.isEmpty()) {
+                continue;
+            }
+
+            String commandName = cleanArgv.get(0);
             if (commandName.equals("exit")) {
                 break;
             }
 
+            File outputFile = null;
+            if (redirectTarget != null) {
+                outputFile = new File(redirectTarget);
+                if (!outputFile.isAbsolute()) {
+                    outputFile = new File(System.getProperty("user.dir"), redirectTarget);
+                }
+            }
+
             if (commandName.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                if (outputFile != null) {
+                    try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile))) {
+                        ps.println(System.getProperty("user.dir"));
+                    }
+                } else {
+                    System.out.println(System.getProperty("user.dir"));
+                }
             } else if (commandName.equals("cd")) {
                 String target = argv.size() > 1 ? argv.get(1) : "";
                 File targetDir;
@@ -48,10 +80,23 @@ public class Main {
                     System.out.println("cd: " + target + ": No such file or directory");
                 }
             } else if (commandName.equals("echo")) {
-                if (argv.size() > 1) {
-                    System.out.println(String.join(" ", argv.subList(1, argv.size())));
+                if (cleanArgv.size() > 1) {
+                    String output = String.join(" ", cleanArgv.subList(1, cleanArgv.size()));
+                    if (outputFile != null) {
+                        try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile))) {
+                            ps.println(output);
+                        }
+                    } else {
+                        System.out.println(output);
+                    }
                 } else {
-                    System.out.println();
+                    if (outputFile != null) {
+                        try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile))) {
+                            ps.println();
+                        }
+                    } else {
+                        System.out.println();
+                    }
                 }
             } else if (commandName.equals("type")) {
                 String target = argv.size() > 1 ? argv.get(1) : "";
@@ -68,8 +113,8 @@ public class Main {
             } else {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
-                    String[] argsForProcess = argv.size() > 1 ? argv.subList(1, argv.size()).toArray(new String[0]) : new String[0];
-                    runExternalCommand(pathResult, commandName, argsForProcess);
+                    String[] argsForProcess = cleanArgv.size() > 1 ? cleanArgv.subList(1, cleanArgv.size()).toArray(new String[0]) : new String[0];
+                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile);
                 } else {
                     System.out.println(commandName + ": command not found");
                 }
@@ -77,7 +122,7 @@ public class Main {
         }
     }
 
-    private static void runExternalCommand(String executablePath, String commandName, String[] args) throws Exception {
+    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile) throws Exception {
         String quotedName = shellSingleQuote(commandName);
         String quotedPath = shellSingleQuote(executablePath);
 
@@ -92,7 +137,11 @@ public class Main {
 
         ProcessBuilder processBuilder = new ProcessBuilder(command);
         processBuilder.directory(new File(System.getProperty("user.dir")));
-        processBuilder.inheritIO();
+        if (outputFile != null) {
+            processBuilder.redirectOutput(outputFile);
+        } else {
+            processBuilder.inheritIO();
+        }
         Process process = processBuilder.start();
         process.waitFor();
     }
