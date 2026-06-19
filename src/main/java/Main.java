@@ -234,8 +234,8 @@ public class Main {
             int bytesRead;
             while ((bytesRead = in.read(buffer)) != -1) {
                 out.write(buffer, 0, bytesRead);
+                out.flush();
             }
-            out.flush();
         } catch (IOException ignored) {
         } finally {
             if (closeOut) {
@@ -354,7 +354,10 @@ public class Main {
 
             rightProcess.waitFor();
             pipeThread.join();
-            leftProcess.waitFor();
+            if (leftProcess.isAlive()) {
+                leftProcess.destroy();
+                leftProcess.waitFor();
+            }
             return;
         }
 
@@ -417,7 +420,8 @@ public class Main {
         if (leftThread != null) {
             leftThread.join();
         }
-        if (leftProcess != null) {
+        if (leftProcess != null && leftProcess.isAlive()) {
+            leftProcess.destroy();
             leftProcess.waitFor();
         }
     }
