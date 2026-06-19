@@ -218,7 +218,7 @@ public class Main {
             }
         }
         if (printedAnything) {
-            jobs.removeIf(job -> !job.process.isAlive());
+            jobs.removeIf(Main::isJobDone);
         }
     }
 
@@ -227,7 +227,7 @@ public class Main {
         for (JobDisplay display : displays) {
             System.out.println(display.line);
         }
-        jobs.removeIf(job -> !job.process.isAlive());
+        jobs.removeIf(Main::isJobDone);
     }
 
     private static List<JobDisplay> buildJobDisplays() {
@@ -242,7 +242,7 @@ public class Main {
             } else {
                 marker = " ";
             }
-            boolean done = !job.process.isAlive();
+            boolean done = isJobDone(job);
             String status = done ? "Done" : job.status;
             String statusField = String.format("%-24s", status);
             String commandDisplay = job.command + (done ? "" : " &");
@@ -364,6 +364,15 @@ public class Main {
             this.process = process;
             this.command = command;
             this.status = status;
+        }
+    }
+
+    private static boolean isJobDone(Job job) {
+        try {
+            job.process.exitValue();
+            return true;
+        } catch (IllegalThreadStateException e) {
+            return false;
         }
     }
 }
