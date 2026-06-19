@@ -8,6 +8,7 @@ import java.util.Scanner;
 
 public class Main {
     private static int nextJobId = 1;
+    private static final List<Job> jobs = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
@@ -144,12 +145,18 @@ public class Main {
                     }
                 }
             } else if (commandName.equals("jobs")) {
-                // Registered builtin with no output for now.
+                for (int index = 0; index < jobs.size(); index++) {
+                    Job job = jobs.get(index);
+                    String marker = index == jobs.size() - 1 ? "+" : " ";
+                    String statusField = String.format("%-24s", job.status);
+                    System.out.println("[" + job.jobId + "]" + marker + "  " + statusField + job.command);
+                }
             } else {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
                     String[] argsForProcess = cleanArgv.size() > 1 ? cleanArgv.subList(1, cleanArgv.size()).toArray(new String[0]) : new String[0];
-                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend, errorAppend, background);
+                    String commandString = String.join(" ", cleanArgv) + (background ? " &" : "");
+                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend, errorAppend, background, commandString);
                 } else {
                     System.out.println(commandName + ": command not found");
                 }
@@ -157,7 +164,7 @@ public class Main {
         }
     }
 
-    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend, boolean errorAppend, boolean background) throws Exception {
+    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend, boolean errorAppend, boolean background, String commandString) throws Exception {
         String quotedName = shellSingleQuote(commandName);
         String quotedPath = shellSingleQuote(executablePath);
 
@@ -193,6 +200,7 @@ public class Main {
         Process process = processBuilder.start();
         if (background) {
             int jobId = nextJobId++;
+            jobs.add(new Job(jobId, process.pid(), commandString, "Running"));
             System.out.println("[" + jobId + "] " + process.pid());
         } else {
             process.waitFor();
@@ -293,5 +301,19 @@ public class Main {
             }
         }
         return null;
+    }
+
+    private static class Job {
+        final int jobId;
+        final long pid;
+        final String command;
+        final String status;
+
+        Job(int jobId, long pid, String command, String status) {
+            this.jobId = jobId;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
     }
 }
