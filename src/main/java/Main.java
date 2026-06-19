@@ -22,12 +22,18 @@ public class Main {
             }
 
             String outputRedirectTarget = null;
+            boolean outputAppend = false;
             String errorRedirectTarget = null;
             List<String> cleanArgv = new ArrayList<>();
             for (int i = 0; i < argv.size(); i++) {
                 String token = argv.get(i);
                 if ((token.equals(">") || token.equals("1>")) && i + 1 < argv.size() && outputRedirectTarget == null) {
                     outputRedirectTarget = argv.get(i + 1);
+                    outputAppend = false;
+                    i++;
+                } else if ((token.equals(">>") || token.equals("1>>")) && i + 1 < argv.size() && outputRedirectTarget == null) {
+                    outputRedirectTarget = argv.get(i + 1);
+                    outputAppend = true;
                     i++;
                 } else if (token.equals("2>") && i + 1 < argv.size() && errorRedirectTarget == null) {
                     errorRedirectTarget = argv.get(i + 1);
@@ -65,7 +71,7 @@ public class Main {
 
             if (commandName.equals("pwd")) {
                 if (outputFile != null) {
-                    try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile))) {
+                    try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile, outputAppend))) {
                         ps.println(System.getProperty("user.dir"));
                     }
                 } else {
@@ -96,7 +102,7 @@ public class Main {
                 if (cleanArgv.size() > 1) {
                     String output = String.join(" ", cleanArgv.subList(1, cleanArgv.size()));
                     if (outputFile != null) {
-                        try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile))) {
+                        try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile, outputAppend))) {
                             ps.println(output);
                         }
                     } else {
@@ -104,7 +110,7 @@ public class Main {
                     }
                 } else {
                     if (outputFile != null) {
-                        try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile))) {
+                        try (PrintStream ps = new PrintStream(new FileOutputStream(outputFile, outputAppend))) {
                             ps.println();
                         }
                     } else {
@@ -127,7 +133,7 @@ public class Main {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
                     String[] argsForProcess = cleanArgv.size() > 1 ? cleanArgv.subList(1, cleanArgv.size()).toArray(new String[0]) : new String[0];
-                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile);
+                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend);
                 } else {
                     System.out.println(commandName + ": command not found");
                 }
@@ -135,7 +141,7 @@ public class Main {
         }
     }
 
-    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile) throws Exception {
+    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend) throws Exception {
         String quotedName = shellSingleQuote(commandName);
         String quotedPath = shellSingleQuote(executablePath);
 
@@ -151,7 +157,11 @@ public class Main {
         ProcessBuilder processBuilder = new ProcessBuilder(command);
         processBuilder.directory(new File(System.getProperty("user.dir")));
         if (outputFile != null) {
-            processBuilder.redirectOutput(outputFile);
+            if (outputAppend) {
+                processBuilder.redirectOutput(ProcessBuilder.Redirect.appendTo(outputFile));
+            } else {
+                processBuilder.redirectOutput(outputFile);
+            }
         } else {
             processBuilder.inheritIO();
         }
