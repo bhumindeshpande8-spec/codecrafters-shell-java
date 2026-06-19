@@ -475,6 +475,14 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(new File(System.getProperty("user.dir")));
                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                // if stage reads from terminal, inherit; otherwise we'll pipe
+                if (ins[i] == System.in) {
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                }
+                // if stage writes to terminal, inherit output
+                if (outs[i] == System.out) {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                }
                 procs[i] = pb.start();
             }
         }
@@ -496,15 +504,15 @@ public class Main {
                 threads.add(t);
             } else {
                 Process p = procs[idx];
-                // feed stdin -> process
-                if (in != null) {
+                // feed stdin -> process, but avoid copying System.in
+                if (in != null && in != System.in) {
                     Thread tIn = new Thread(() -> copyStream(in, p.getOutputStream(), true));
                     tIn.start();
                     threads.add(tIn);
                 }
-                // feed process stdout -> out
-                if (out != null) {
-                    boolean closeOut = !(out == System.out || out == System.err);
+                // feed process stdout -> out, but skip if output inherited to terminal
+                if (out != null && out != System.out) {
+                    boolean closeOut = !(out == System.err);
                     Thread tOut = new Thread(() -> copyStream(p.getInputStream(), out, closeOut));
                     tOut.start();
                     threads.add(tOut);
