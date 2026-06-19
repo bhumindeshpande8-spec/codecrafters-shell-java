@@ -145,24 +145,35 @@ public class Main {
                     }
                 }
             } else if (commandName.equals("jobs")) {
-                for (int index = 0; index < jobs.size(); index++) {
-                    Job job = jobs.get(index);
+                List<Job> aliveJobs = new ArrayList<>();
+                List<Job> allJobs = new ArrayList<>(jobs);
+                for (Job job : allJobs) {
+                    if (job.process.isAlive()) {
+                        aliveJobs.add(job);
+                    }
+                }
+                for (int index = 0; index < allJobs.size(); index++) {
+                    Job job = allJobs.get(index);
                     String marker;
-                    if (index == jobs.size() - 1) {
+                    if (index == allJobs.size() - 1) {
                         marker = "+";
-                    } else if (index == jobs.size() - 2) {
+                    } else if (index == allJobs.size() - 2) {
                         marker = "-";
                     } else {
                         marker = " ";
                     }
-                    String statusField = String.format("%-24s", job.status);
-                    System.out.println("[" + job.jobId + "]" + marker + "  " + statusField + job.command);
+                    String status = job.process.isAlive() ? job.status : "Done";
+                    String statusField = String.format("%-24s", status);
+                    String commandDisplay = job.command + (job.process.isAlive() ? " &" : "");
+                    System.out.println("[" + job.jobId + "]" + marker + "  " + statusField + commandDisplay);
                 }
+                jobs.clear();
+                jobs.addAll(aliveJobs);
             } else {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
                     String[] argsForProcess = cleanArgv.size() > 1 ? cleanArgv.subList(1, cleanArgv.size()).toArray(new String[0]) : new String[0];
-                    String commandString = String.join(" ", cleanArgv) + (background ? " &" : "");
+                    String commandString = String.join(" ", cleanArgv);
                     runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend, errorAppend, background, commandString);
                 } else {
                     System.out.println(commandName + ": command not found");
@@ -207,7 +218,7 @@ public class Main {
         Process process = processBuilder.start();
         if (background) {
             int jobId = nextJobId++;
-            jobs.add(new Job(jobId, process.pid(), commandString, "Running"));
+            jobs.add(new Job(jobId, process, commandString, "Running"));
             System.out.println("[" + jobId + "] " + process.pid());
         } else {
             process.waitFor();
@@ -312,13 +323,13 @@ public class Main {
 
     private static class Job {
         final int jobId;
-        final long pid;
+        final Process process;
         final String command;
         final String status;
 
-        Job(int jobId, long pid, String command, String status) {
+        Job(int jobId, Process process, String command, String status) {
             this.jobId = jobId;
-            this.pid = pid;
+            this.process = process;
             this.command = command;
             this.status = status;
         }
