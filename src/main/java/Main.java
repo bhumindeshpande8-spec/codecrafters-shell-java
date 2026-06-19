@@ -182,14 +182,13 @@ public class Main {
             command.addAll(Arrays.asList(args));
             processBuilder = new ProcessBuilder(command);
         } else {
-            String quotedName = shellSingleQuote(commandName);
-            String quotedPath = shellSingleQuote(executablePath);
-            String shellCmd = "exec -a " + quotedName + " " + quotedPath + " \"$@\"";
+            String shellCmd = "exec -a \"$0\" \"$1\" \"${@:2}\"";
             List<String> command = new ArrayList<>();
             command.add("/bin/bash");
             command.add("-c");
             command.add(shellCmd);
-            command.add("sh");
+            command.add(commandName);
+            command.add(executablePath);
             command.addAll(Arrays.asList(args));
             processBuilder = new ProcessBuilder(command);
         }
