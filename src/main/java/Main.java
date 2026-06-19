@@ -24,14 +24,20 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (cmd.startsWith("cd ")) {
                 String target = cmd.substring(3);
+                File targetDir;
                 if (target.startsWith("/")) {
-                    File dir = new File(target);
-                    if (dir.isDirectory()) {
-                        System.setProperty("user.dir", dir.getAbsolutePath());
+                    targetDir = new File(target);
+                } else {
+                    targetDir = new File(System.getProperty("user.dir"), target);
+                }
+                try {
+                    File canonical = targetDir.getCanonicalFile();
+                    if (canonical.isDirectory()) {
+                        System.setProperty("user.dir", canonical.getAbsolutePath());
                     } else {
                         System.out.println("cd: " + target + ": No such file or directory");
                     }
-                } else {
+                } catch (Exception e) {
                     System.out.println("cd: " + target + ": No such file or directory");
                 }
             } else if (cmd.equals("echo")) {
