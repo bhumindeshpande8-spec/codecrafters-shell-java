@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Scanner;
 
 public class Main {
+    private static int nextJobId = 1;
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
@@ -19,6 +21,12 @@ public class Main {
             List<String> argv = parseCommand(cmd);
             if (argv.isEmpty()) {
                 continue;
+            }
+
+            boolean background = false;
+            if (argv.size() > 0 && "&".equals(argv.get(argv.size() - 1))) {
+                background = true;
+                argv.remove(argv.size() - 1);
             }
 
             String outputRedirectTarget = null;
@@ -141,7 +149,7 @@ public class Main {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
                     String[] argsForProcess = cleanArgv.size() > 1 ? cleanArgv.subList(1, cleanArgv.size()).toArray(new String[0]) : new String[0];
-                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend, errorAppend);
+                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend, errorAppend, background);
                 } else {
                     System.out.println(commandName + ": command not found");
                 }
@@ -149,7 +157,7 @@ public class Main {
         }
     }
 
-    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend, boolean errorAppend) throws Exception {
+    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend, boolean errorAppend, boolean background) throws Exception {
         String quotedName = shellSingleQuote(commandName);
         String quotedPath = shellSingleQuote(executablePath);
 
@@ -183,7 +191,12 @@ public class Main {
             processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
         }
         Process process = processBuilder.start();
-        process.waitFor();
+        if (background) {
+            int jobId = nextJobId++;
+            System.out.println("[" + jobId + "] " + process.pid());
+        } else {
+            process.waitFor();
+        }
     }
 
     private static String shellSingleQuote(String s) {
