@@ -24,6 +24,7 @@ public class Main {
             String outputRedirectTarget = null;
             boolean outputAppend = false;
             String errorRedirectTarget = null;
+            boolean errorAppend = false;
             List<String> cleanArgv = new ArrayList<>();
             for (int i = 0; i < argv.size(); i++) {
                 String token = argv.get(i);
@@ -37,6 +38,11 @@ public class Main {
                     i++;
                 } else if (token.equals("2>") && i + 1 < argv.size() && errorRedirectTarget == null) {
                     errorRedirectTarget = argv.get(i + 1);
+                    errorAppend = false;
+                    i++;
+                } else if (token.equals("2>>") && i + 1 < argv.size() && errorRedirectTarget == null) {
+                    errorRedirectTarget = argv.get(i + 1);
+                    errorAppend = true;
                     i++;
                 } else {
                     cleanArgv.add(token);
@@ -65,7 +71,7 @@ public class Main {
                 if (!errorFile.isAbsolute()) {
                     errorFile = new File(System.getProperty("user.dir"), errorRedirectTarget);
                 }
-                try (FileOutputStream ignored = new FileOutputStream(errorFile)) {
+                try (FileOutputStream ignored = new FileOutputStream(errorFile, errorAppend)) {
                 }
             }
 
@@ -133,7 +139,7 @@ public class Main {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
                     String[] argsForProcess = cleanArgv.size() > 1 ? cleanArgv.subList(1, cleanArgv.size()).toArray(new String[0]) : new String[0];
-                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend);
+                    runExternalCommand(pathResult, commandName, argsForProcess, outputFile, errorFile, outputAppend, errorAppend);
                 } else {
                     System.out.println(commandName + ": command not found");
                 }
@@ -141,7 +147,7 @@ public class Main {
         }
     }
 
-    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend) throws Exception {
+    private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend, boolean errorAppend) throws Exception {
         String quotedName = shellSingleQuote(commandName);
         String quotedPath = shellSingleQuote(executablePath);
 
@@ -166,7 +172,11 @@ public class Main {
             processBuilder.inheritIO();
         }
         if (errorFile != null) {
-            processBuilder.redirectError(errorFile);
+            if (errorAppend) {
+                processBuilder.redirectError(ProcessBuilder.Redirect.appendTo(errorFile));
+            } else {
+                processBuilder.redirectError(errorFile);
+            }
         } else {
             processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
         }
