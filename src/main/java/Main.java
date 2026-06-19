@@ -59,6 +59,8 @@ public class Main {
                 if (!errorFile.isAbsolute()) {
                     errorFile = new File(System.getProperty("user.dir"), errorRedirectTarget);
                 }
+                try (FileOutputStream ignored = new FileOutputStream(errorFile)) {
+                }
             }
 
             if (commandName.equals("pwd")) {
