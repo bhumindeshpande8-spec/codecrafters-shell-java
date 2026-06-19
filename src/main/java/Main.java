@@ -1,5 +1,7 @@
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -11,19 +13,21 @@ public class Main {
             if (!scanner.hasNextLine()) {
                 break;
             }
-            String cmd = scanner.nextLine().trim();
-            if (cmd.isEmpty()) {
+            String cmd = scanner.nextLine();
+            List<String> argv = parseCommand(cmd);
+            if (argv.isEmpty()) {
                 continue;
             }
 
-            if (cmd.equals("exit")) {
+            String commandName = argv.get(0);
+            if (commandName.equals("exit")) {
                 break;
             }
 
-            if (cmd.equals("pwd")) {
+            if (commandName.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
-            } else if (cmd.startsWith("cd ")) {
-                String target = cmd.substring(3);
+            } else if (commandName.equals("cd")) {
+                String target = argv.size() > 1 ? argv.get(1) : "";
                 File targetDir;
                 if (target.equals("~")) {
                     String home = System.getenv("HOME");
@@ -43,15 +47,14 @@ public class Main {
                 } catch (Exception e) {
                     System.out.println("cd: " + target + ": No such file or directory");
                 }
-            } else if (cmd.equals("echo")) {
-                System.out.println();
-            } else if (cmd.startsWith("echo ")) {
-                System.out.println(cmd.substring(5));
-            } else if (cmd.equals("type")) {
-                System.out.println("type is a shell builtin");
-            } else if (cmd.startsWith("type ")) {
-                String[] parts = cmd.split("\\s+", 2);
-                String target = parts.length > 1 ? parts[1] : "";
+            } else if (commandName.equals("echo")) {
+                if (argv.size() > 1) {
+                    System.out.println(String.join(" ", argv.subList(1, argv.size())));
+                } else {
+                    System.out.println();
+                }
+            } else if (commandName.equals("type")) {
+                String target = argv.size() > 1 ? argv.get(1) : "";
                 if (isBuiltin(target)) {
                     System.out.println(target + " is a shell builtin");
                 } else {
@@ -63,11 +66,9 @@ public class Main {
                     }
                 }
             } else {
-                String[] argv = cmd.split("\\s+");
-                String commandName = argv[0];
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
-                    String[] argsForProcess = Arrays.copyOfRange(argv, 1, argv.length);
+                    String[] argsForProcess = argv.size() > 1 ? argv.subList(1, argv.size()).toArray(new String[0]) : new String[0];
                     runExternalCommand(pathResult, commandName, argsForProcess);
                 } else {
                     System.out.println(commandName + ": command not found");
@@ -90,6 +91,7 @@ public class Main {
         System.arraycopy(args, 0, command, 4, args.length);
 
         ProcessBuilder processBuilder = new ProcessBuilder(command);
+        processBuilder.directory(new File(System.getProperty("user.dir")));
         processBuilder.inheritIO();
         Process process = processBuilder.start();
         process.waitFor();
@@ -102,6 +104,40 @@ public class Main {
 
     private static boolean isBuiltin(String command) {
         return "echo".equals(command) || "exit".equals(command) || "type".equals(command) || "pwd".equals(command) || "cd".equals(command);
+    }
+
+    private static List<String> parseCommand(String input) {
+        List<String> argv = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (inSingleQuote) {
+                if (c == '\'') {
+                    inSingleQuote = false;
+                } else {
+                    current.append(c);
+                }
+            } else {
+                if (c == '\'') {
+                    inSingleQuote = true;
+                } else if (Character.isWhitespace(c)) {
+                    if (current.length() > 0) {
+                        argv.add(current.toString());
+                        current.setLength(0);
+                    }
+                } else {
+                    current.append(c);
+                }
+            }
+        }
+
+        if (current.length() > 0) {
+            argv.add(current.toString());
+        }
+
+        return argv;
     }
 
     private static String findExecutableInPath(String command) {
