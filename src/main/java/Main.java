@@ -127,7 +127,12 @@ public class Main {
                     current.append(c);
                 }
             } else {
-                if (c == '\'') {
+                if (c == '\\') {
+                    if (i + 1 < input.length()) {
+                        i++;
+                        current.append(input.charAt(i));
+                    }
+                } else if (c == '\'') {
                     inSingleQuote = true;
                 } else if (c == '"') {
                     inDoubleQuote = true;
