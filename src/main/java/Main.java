@@ -379,8 +379,9 @@ public class Main {
             ProcessBuilder leftPb = new ProcessBuilder(leftCommand);
             leftPb.directory(new File(System.getProperty("user.dir")));
             leftPb.redirectError(ProcessBuilder.Redirect.INHERIT);
-            leftProcess = leftPb.start();
-            leftThread = new Thread(() -> copyStream(leftProcess.getInputStream(), pipeOut, true));
+            Process leftProcessLocal = leftPb.start();
+            leftProcess = leftProcessLocal;
+            leftThread = new Thread(() -> copyStream(leftProcessLocal.getInputStream(), pipeOut, true));
             leftThread.start();
         }
 
