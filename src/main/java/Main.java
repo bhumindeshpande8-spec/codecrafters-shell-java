@@ -175,11 +175,24 @@ public class Main {
     }
 
     private static void runExternalCommand(String executablePath, String commandName, String[] args, File outputFile, File errorFile, boolean outputAppend, boolean errorAppend, boolean background, String commandString) throws Exception {
-        List<String> command = new ArrayList<>();
-        command.add(executablePath);
-        command.addAll(Arrays.asList(args));
-
-        ProcessBuilder processBuilder = new ProcessBuilder(command);
+        ProcessBuilder processBuilder;
+        if (background) {
+            List<String> command = new ArrayList<>();
+            command.add(executablePath);
+            command.addAll(Arrays.asList(args));
+            processBuilder = new ProcessBuilder(command);
+        } else {
+            String quotedName = shellSingleQuote(commandName);
+            String quotedPath = shellSingleQuote(executablePath);
+            String shellCmd = "exec -a " + quotedName + " " + quotedPath + " \"$@\"";
+            List<String> command = new ArrayList<>();
+            command.add("/bin/bash");
+            command.add("-c");
+            command.add(shellCmd);
+            command.add("sh");
+            command.addAll(Arrays.asList(args));
+            processBuilder = new ProcessBuilder(command);
+        }
         processBuilder.directory(new File(System.getProperty("user.dir")));
         if (outputFile != null) {
             if (outputAppend) {
