@@ -147,7 +147,14 @@ public class Main {
             } else if (commandName.equals("jobs")) {
                 for (int index = 0; index < jobs.size(); index++) {
                     Job job = jobs.get(index);
-                    String marker = index == jobs.size() - 1 ? "+" : " ";
+                    String marker;
+                    if (index == jobs.size() - 1) {
+                        marker = "+";
+                    } else if (index == jobs.size() - 2) {
+                        marker = "-";
+                    } else {
+                        marker = " ";
+                    }
                     String statusField = String.format("%-24s", job.status);
                     System.out.println("[" + job.jobId + "]" + marker + "  " + statusField + job.command);
                 }
