@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
+import java.util.concurrent.TimeUnit;
 
 public class Main {
     private static int nextJobId = 1;
@@ -369,9 +370,9 @@ public class Main {
 
     private static boolean isJobDone(Job job) {
         try {
-            job.process.exitValue();
-            return true;
-        } catch (IllegalThreadStateException e) {
+            return job.process.waitFor(0, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             return false;
         }
     }
