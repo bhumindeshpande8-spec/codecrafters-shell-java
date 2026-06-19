@@ -25,7 +25,10 @@ public class Main {
             } else if (cmd.startsWith("cd ")) {
                 String target = cmd.substring(3);
                 File targetDir;
-                if (target.startsWith("/")) {
+                if (target.equals("~")) {
+                    String home = System.getenv("HOME");
+                    targetDir = home != null ? new File(home) : new File("~");
+                } else if (target.startsWith("/")) {
                     targetDir = new File(target);
                 } else {
                     targetDir = new File(System.getProperty("user.dir"), target);
