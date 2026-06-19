@@ -253,6 +253,7 @@ public class Main {
         rightPb.directory(new File(System.getProperty("user.dir")));
         leftPb.redirectError(ProcessBuilder.Redirect.INHERIT);
         rightPb.redirectError(ProcessBuilder.Redirect.INHERIT);
+        rightPb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
         Process leftProcess = leftPb.start();
         Process rightProcess = rightPb.start();
