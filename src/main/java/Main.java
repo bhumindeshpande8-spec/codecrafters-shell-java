@@ -1,5 +1,8 @@
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,6 +32,17 @@ public class Main {
             if (argv.size() > 0 && "&".equals(argv.get(argv.size() - 1))) {
                 background = true;
                 argv.remove(argv.size() - 1);
+            }
+
+            if (argv.contains("|")) {
+                int pipeIndex = argv.indexOf("|");
+                if (pipeIndex <= 0 || pipeIndex >= argv.size() - 1) {
+                    continue;
+                }
+                List<String> leftTokens = argv.subList(0, pipeIndex);
+                List<String> rightTokens = argv.subList(pipeIndex + 1, argv.size());
+                runPipeline(leftTokens, rightTokens);
+                continue;
             }
 
             String outputRedirectTarget = null;
@@ -206,6 +220,63 @@ public class Main {
     private static String shellSingleQuote(String s) {
         if (s == null) return "''";
         return "'" + s.replace("'", "'\"'\"'") + "'";
+    }
+
+    private static void runPipeline(List<String> leftTokens, List<String> rightTokens) throws Exception {
+        if (leftTokens.isEmpty() || rightTokens.isEmpty()) {
+            return;
+        }
+        String leftCommandName = leftTokens.get(0);
+        String rightCommandName = rightTokens.get(0);
+
+        String leftPath = findExecutableInPath(leftCommandName);
+        String rightPath = findExecutableInPath(rightCommandName);
+        if (leftPath == null) {
+            System.out.println(leftCommandName + ": command not found");
+            return;
+        }
+        if (rightPath == null) {
+            System.out.println(rightCommandName + ": command not found");
+            return;
+        }
+
+        List<String> leftCommand = new ArrayList<>();
+        leftCommand.add(leftPath);
+        leftCommand.addAll(leftTokens.subList(1, leftTokens.size()));
+        List<String> rightCommand = new ArrayList<>();
+        rightCommand.add(rightPath);
+        rightCommand.addAll(rightTokens.subList(1, rightTokens.size()));
+
+        ProcessBuilder leftPb = new ProcessBuilder(leftCommand);
+        ProcessBuilder rightPb = new ProcessBuilder(rightCommand);
+        leftPb.directory(new File(System.getProperty("user.dir")));
+        rightPb.directory(new File(System.getProperty("user.dir")));
+        leftPb.redirectError(ProcessBuilder.Redirect.INHERIT);
+        rightPb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        Process leftProcess = leftPb.start();
+        Process rightProcess = rightPb.start();
+
+        Thread pipeThread = new Thread(() -> {
+            try (InputStream source = leftProcess.getInputStream(); OutputStream target = rightProcess.getOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                while ((bytesRead = source.read(buffer)) != -1) {
+                    target.write(buffer, 0, bytesRead);
+                    target.flush();
+                }
+            } catch (IOException ignored) {
+            }
+        });
+        pipeThread.start();
+
+        int rightExit = rightProcess.waitFor();
+        try {
+            pipeThread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        leftProcess.waitFor();
     }
 
     private static void reapCompletedJobsBeforePrompt() {
