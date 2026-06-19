@@ -8,7 +8,6 @@ import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
 public class Main {
-    private static int nextJobId = 1;
     private static final List<Job> jobs = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
@@ -196,7 +195,7 @@ public class Main {
         }
         Process process = processBuilder.start();
         if (background) {
-            int jobId = nextJobId++;
+            int jobId = nextJobId();
             jobs.add(new Job(jobId, process, commandString, "Running"));
             System.out.println("[" + jobId + "] " + process.pid());
         } else {
@@ -378,5 +377,20 @@ public class Main {
             Thread.currentThread().interrupt();
             return !job.process.isAlive();
         }
+    }
+
+    private static int nextJobId() {
+        boolean[] used = new boolean[jobs.size() + 2];
+        for (Job job : jobs) {
+            if (job.jobId > 0 && job.jobId < used.length) {
+                used[job.jobId] = true;
+            }
+        }
+        for (int i = 1; i < used.length; i++) {
+            if (!used[i]) {
+                return i;
+            }
+        }
+        return jobs.size() + 1;
     }
 }
