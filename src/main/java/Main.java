@@ -435,14 +435,6 @@ public class Main {
         }
     }
 
-    private static void printJobsBuiltin() {
-        List<JobDisplay> displays = buildJobDisplays();
-        for (JobDisplay display : displays) {
-            System.out.println(display.line);
-        }
-        jobs.removeIf(Main::isJobDone);
-    }
-
     private static List<JobDisplay> buildJobDisplays() {
         List<JobDisplay> displays = new ArrayList<>();
         for (int index = 0; index < jobs.size(); index++) {
