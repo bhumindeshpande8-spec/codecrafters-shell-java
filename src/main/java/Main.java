@@ -135,6 +135,8 @@ public class Main {
                         System.out.println(target + ": not found");
                     }
                 }
+            } else if (commandName.equals("jobs")) {
+                // Registered builtin with no output for now.
             } else {
                 String pathResult = findExecutableInPath(commandName);
                 if (pathResult != null) {
@@ -190,7 +192,7 @@ public class Main {
     }
 
     private static boolean isBuiltin(String command) {
-        return "echo".equals(command) || "exit".equals(command) || "type".equals(command) || "pwd".equals(command) || "cd".equals(command);
+        return "echo".equals(command) || "exit".equals(command) || "type".equals(command) || "pwd".equals(command) || "cd".equals(command) || "jobs".equals(command);
     }
 
     private static List<String> parseCommand(String input) {
