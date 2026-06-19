@@ -139,6 +139,7 @@ public class Main {
         processBuilder.directory(new File(System.getProperty("user.dir")));
         if (outputFile != null) {
             processBuilder.redirectOutput(outputFile);
+            processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
         } else {
             processBuilder.inheritIO();
         }
