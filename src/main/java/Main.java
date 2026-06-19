@@ -369,11 +369,14 @@ public class Main {
     }
 
     private static boolean isJobDone(Job job) {
+        if (!job.process.isAlive()) {
+            return true;
+        }
         try {
             return job.process.waitFor(0, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return false;
+            return !job.process.isAlive();
         }
     }
 }
